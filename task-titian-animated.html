@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Task Titian — Animated Landing</title>
+<style>
+  :root{
+    --bg:#0b0b0c;
+    --panel:#0f1113;
+    --muted:#9aa3ad;
+    --accent:#ededf2;
+    --glass: rgba(255,255,255,0.04);
+    --glass-2: rgba(255,255,255,0.02);
+  }
+
+  /* Basic reset */
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:var(--bg);
+    color:var(--accent);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    overflow-x:hidden;
+  }
+
+  /* Canvas Particle Fullscreen */
+  #particles {
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    filter: blur(6px) saturate(140%);
+    opacity:0.95;
+  }
+
+  /* Cursor bloom */
+  .cursor {
+    position: fixed;
+    z-index: 9999;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    transform: translate(-50%,-50%);
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.15) 12%, rgba(255,255,255,0.01) 40%, transparent 60%);
+    transition: width .18s ease, height .18s ease, opacity .25s ease;
+    will-change: transform;
+  }
+
+  /* Blurry trailing circles layer */
+  .cursor-trail {
+    position: fixed; inset:0; z-index:9997; pointer-events:none;
+  }
+  .trail-dot{
+    position:absolute;
+    width:14px;height:14px;border-radius:50%;
+    background:rgba(255,255,255,0.03);
+    filter: blur(8px);
+    transform: translate(-50%,-50%) scale(.9);
+  }
+
+  /* Header */
+  header{
+    position:relative;
+    z-index:4;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:22px 40px;
+    backdrop-filter: blur(6px) saturate(120%);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent);
+  }
+  header .brand{
+    font-weight:700; letter-spacing:0.6px; font-size:1.05rem;
+  }
+  nav a{ color:rgba(255,255,255,0.8); text-decoration:none; margin-left:18px; font-weight:600; font-size:.95rem}
+  nav a:hover{opacity:0.85}
+
+  /* Hero */
+  .hero {
+    position:relative;
+    z-index:2;
+    min-height:84vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:32px;
+  }
+
+  .hero-inner{
+    width:min(1100px,94%);
+    background: linear-gradient(145deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:18px;
+    padding:64px;
+    box-shadow: 0 10px 40px rgba(2,6,23,0.7), inset 0 1px 0 rgba(255,255,255,0.02);
+    position:relative;
+    overflow:visible;
+  }
+
+  /* Angled headline band using clip-path */
+  .hero-band {
+    position:absolute;
+    left:-6%;
+    right:-6%;
+    top:18%;
+    height:52%;
+    background: linear-gradient(120deg, #0f1720, #0b0f16 60%, #071223);
+    z-index:-1;
+    transform: rotate(-2deg);
+    border-radius:20px;
+    clip-path: polygon(0 4%, 100% 0, 100% 92%, 0 100%);
+    box-shadow: 0 20px 80px rgba(2,6,23,0.75);
+    animation: bandShift 9s ease-in-out infinite;
+  }
+  @keyframes bandShift{
+    0%{transform: rotate(-2deg) translateX(0)}
+    50%{transform: rotate(1deg) translateX(6px)}
+    100%{transform: rotate(-2deg) translateX(0)}
+  }
+
+  /* Glitch headline stack */
+  .title {
+    font-size: clamp(2rem, 4.5vw, 4rem);
+    font-weight:800;
+    letter-spacing: -1px;
+    line-height:1;
+    margin-bottom:18px;
+    position:relative;
+    display:inline-block;
+  }
+  .title .layer{
+    position:absolute;
+    inset:0;
+    display:block;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .title .base{ color: #f7f7f8; position:relative; z-index:3; }
+  .title .glow{
+    color: #c7f3ff;
+    mix-blend-mode: screen;
+    filter: blur(8px);
+    opacity:0.9;
+    z-index:1;
+    transform: translate(0,0);
+    animation: neonPulse 3.2s ease-in-out infinite;
+  }
+  .title .glitch{
+    color: transparent;
+    -webkit-text-stroke: 0.6px rgba(255,255,255,0.12);
+    z-index:2;
+    text-shadow:
+      -6px 0 rgba(255,0,98,0.05),
+      6px 0 rgba(0,220,255,0.03);
+    animation: glitchAnim 2.6s infinite;
+  }
+
+  @keyframes neonPulse{
+    0%{filter: blur(6px); opacity:0.85; transform:translateY(0)}
+    50%{filter: blur(14px); opacity:1; transform:translateY(-3px)}
+    100%{filter: blur(6px); opacity:0.85; transform:translateY(0)}
+  }
+
+  @keyframes glitchAnim{
+    0%{transform: translate(0,0)}
+    10%{transform: translate(-6px,-2px)}
+    20%{transform: translate(5px,2px)}
+    30%{transform: translate(-4px,1px)}
+    40%{transform: translate(4px,-2px)}
+    50%{transform: translate(0,0)}
+    100%{transform: translate(0,0)}
+  }
+
+  .subtitle{
+    color:var(--muted);
+    font-weight:500;
+    margin-bottom:22px;
+    font-size:1rem;
+  }
+
+  /* Action area - 3D cards */
+  .card-row{
+    display:flex;
+    gap:20px;
+    justify-content:center;
+    margin-top:28px;
+    flex-wrap:wrap;
+  }
+  .card{
+    width:260px;
+    height:150px;
+    border-radius:14px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+    padding:18px;
+    transform-style: preserve-3d;
+    transition: transform .25s cubic-bezier(.17,.67,.3,1), box-shadow .2s;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    cursor:grab;
+  }
+  .card:active{ cursor:grabbing }
+  .card .label{font-weight:700; font-size:1.05rem}
+  .card .desc{color:var(--muted); font-size:.92rem}
+
+  /* micro-underline animation */
+  .underline {
+    width:46px;
+    height:3px;
+    background:linear-gradient(90deg,#9adfff,#ffd1d9);
+    border-radius:3px;
+    margin-top:8px;
+    transform-origin:left;
+    transform: scaleX(.02);
+    transition: transform .45s cubic-bezier(.2,.9,.3,1)
+  }
+  .card:hover .underline{ transform: scaleX(1) }
+
+  /* sections below */
+  main section {
+    z-index:2;
+  }
+  .works {
+    padding:64px 20px;
+    display:grid;
+    grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
+    gap:22px;
+    width:min(1100px,94%);
+    margin:40px auto;
+  }
+  .work-item {
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;padding:22px; min-height:140px;
+    transition: transform .4s cubic-bezier(.17,.67,.3,1);
+    box-shadow:0 8px 30px rgba(2,6,23,0.6);
+  }
+  .work-item:hover{ transform: translateY(-12px) rotateX(4deg) }
+
+  footer{
+    padding:40px 20px; text-align:center; color: #7c848a;
+    border-top: 1px solid rgba(255,255,255,0.02);
+  }
+
+  /* subtle scroll reveal */
+  .reveal{ opacity:0; transform: translateY(18px) scale(.995); transition: opacity .7s ease, transform .7s cubic-bezier(.16,.8,.3,1) }
+  .reveal.show{ opacity:1; transform: none }
+
+  /* small screens */
+  @media (max-width:760px){
+    header{ padding:16px 18px }
+    .hero-inner{ padding:28px }
+    .card-row{ gap:14px }
+    .card{ width:100% }
+    .title{ font-size: clamp(1.6rem,6vw,2.6rem) }
+  }
+</style>
+</head>
+<body>
+
+<!-- Particles canvas -->
+<canvas id="particles"></canvas>
+
+<!-- Cursor bloom + trail -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-trail" id="trail"></div>
+
+<header>
+  <div class="brand">Task Titian</div>
+  <nav aria-label="Main navigation">
+    <a href="#home">Home</a>
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" id="home" aria-labelledby="hero-title">
+    <div class="hero-inner">
+      <div class="hero-band" aria-hidden="true"></div>
+
+      <h1 id="hero-title" class="title" aria-hidden="false">
+        <span class="layer base">Task Titian</span>
+        <span class="layer glitch">Task Titian</span>
+        <span class="layer glow">Task Titian</span>
+      </h1>
+
+      <p class="subtitle">Extreme animations. Subtle soul. WordPress-ready design thinking — now shown in pure front-end craft.</p>
+
+      <div class="card-row">
+        <div class="card interactive" data-role="card" tabindex="0">
+          <div>
+            <div class="label">Interactive Design</div>
+            <div class="underline"></div>
+          </div>
+          <div class="desc">Micro-interactions, motion-first UI and polished details.</div>
+        </div>
+
+        <div class="card interactive" data-role="card" tabindex="0">
+          <div>
+            <div class="label">WP-ready Templates</div>
+            <div class="underline"></div>
+          </div>
+          <div class="desc">Convertable components for WordPress blocks & templates.</div>
+        </div>
+
+        <div class="card interactive" data-role="card" tabindex="0">
+          <div>
+            <div class="label">Performance</div>
+            <div class="underline"></div>
+          </div>
+          <div class="desc">Smooth 60fps animations with progressive enhancement.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="work" class="reveal">
+    <div style="max-width:1100px;margin:0 auto;padding:0 20px;">
+      <h2 style="text-align:center;margin-bottom:10px">Selected Work</h2>
+      <p style="text-align:center;color:var(--muted);margin-bottom:28px">Concepts, UI systems and WordPress themes inspired by minimal product design.</p>
+    </div>
+
+    <div class="works">
+      <div class="work-item reveal">Business Landing — Typography-first, modular blocks</div>
+      <div class="work-item reveal">E-commerce Concept — Micro-animations for product focus</div>
+      <div class="work-item reveal">Portfolio Grid — Filterable, accessible, responsive</div>
+      <div class="work-item reveal">Blog Theme — Readability and performance</div>
+    </div>
+  </section>
+
+  <section id="about" class="reveal" style="padding-bottom:80px;">
+    <div style="max-width:900px;margin:0 auto;padding:0 20px;">
+      <h2 style="margin-bottom:10px">About Task Titian</h2>
+      <p style="color:var(--muted)">Task Titian is a design-first project built to demonstrate UI craftsmanship and WordPress design readiness. The site emphasizes motion as a functional tool — to guide attention, create hierarchy and delight visitors.</p>
+    </div>
+  </section>
+
+  <section id="contact" class="reveal" style="padding-bottom:120px">
+    <div style="max-width:720px;margin:0 auto;padding:0 20px;text-align:center;">
+      <h2>Get in touch</h2>
+      <p style="color:var(--muted)">Interested in a collaboration or internship? Reach out — let's build something elegant and useful.</p>
+      <form style="margin-top:20px;display:flex;gap:10px;flex-direction:column;align-items:center">
+        <input type="text" placeholder="Your name" style="padding:12px 14px;width:100%;max-width:520px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--accent)" />
+        <input type="email" placeholder="Your email" style="padding:12px 14px;width:100%;max-width:520px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--accent)" />
+        <textarea placeholder="Message" rows="4" style="padding:12px 14px;width:100%;max-width:520px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--accent)"></textarea>
+        <button type="button" class="btn" style="background:#111;color:#fff;padding:12px 28px;border-radius:999px;border:none;margin-top:6px">Send</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>
+  © 2025 Task Titian — Crafted with motion & care.
+</footer>
+
+<script>
+/* =========== Particle Field (canvas) ===========
+   Lightweight, high-perf particle system with mouse repulsion
+   - particles are rendered as soft circles
+   - reacts to mouse; also slightly drifts for alive feel
+*/
+(function(){
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d', { alpha: true });
+  let w=canvas.width=innerWidth, h=canvas.height=innerHeight;
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = w * DPR;
+  canvas.height = h * DPR;
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.scale(DPR, DPR);
+
+  let mouse = { x: w/2, y: h/2, moved:false };
+  addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved=true; });
+
+  const P = 110; // particle count
+  const particles = [];
+  for(let i=0;i<P;i++){
+    particles.push({
+      x: Math.random()*w,
+      y: Math.random()*h,
+      vx: (Math.random()-0.5)*0.2,
+      vy: (Math.random()-0.5)*0.2,
+      r: 0.6 + Math.random()*2.4,
+      life: 200 + Math.random()*400
+    });
+  }
+
+  function resize(){
+    w = canvas.width = innerWidth * DPR;
+    h = canvas.height = innerHeight * DPR;
+    canvas.style.width = innerWidth + 'px';
+    canvas.style.height = innerHeight + 'px';
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.scale(DPR, DPR);
+  }
+  addEventListener('resize', resize);
+
+  function tick(){
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+
+    for(let p of particles){
+      // physics
+      p.x += p.vx * 1.4;
+      p.y += p.vy * 1.4;
+      p.life -= 0.4;
+
+      // slight drift
+      p.vx += (Math.sin((p.x+p.y)/2000) * 0.0008);
+      p.vy += (Math.cos((p.x+p.y)/1500) * 0.0008);
+
+      // mouse repulsion
+      const dx = p.x - mouse.x;
+      const dy = p.y - mouse.y;
+      const d2 = dx*dx + dy*dy;
+      if(mouse.moved && d2 < 12000){
+        const force = (120 - Math.sqrt(d2)) * 0.005;
+        p.vx += (dx / (Math.sqrt(d2)+0.01)) * force;
+        p.vy += (dy / (Math.sqrt(d2)+0.01)) * force;
+      }
+
+      // wrap
+      if(p.x < -10) p.x = innerWidth + 10;
+      if(p.x > innerWidth + 10) p.x = -10;
+      if(p.y < -10) p.y = innerHeight + 10;
+      if(p.y > innerHeight + 10) p.y = -10;
+
+      // draw soft circle
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r*12);
+      g.addColorStop(0, 'rgba(255,255,255,0.06)');
+      g.addColorStop(0.2, 'rgba(255,255,255,0.02)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r*12, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    // draw connecting lines for dramatic effect (sparse)
+    ctx.globalCompositeOperation = 'lighter';
+    for(let i=0;i<20;i++){
+      const a = particles[Math.floor(Math.random()*particles.length)];
+      const b = particles[Math.floor(Math.random()*particles.length)];
+      const dx = a.x-b.x, dy = a.y-b.y;
+      if(dx*dx+dy*dy < 90000){
+        ctx.strokeStyle = 'rgba(150,200,255,0.02)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(a.x,a.y);
+        ctx.lineTo(b.x,b.y);
+        ctx.stroke();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+/* =========== Cursor Trail & Bloom ===========
+   Smooth follow + trailing dots
+*/
+(function(){
+  const cursor = document.getElementById('cursor');
+  const trailWrap = document.getElementById('trail');
+  const trailDots = [];
+  const DOTS = 14;
+  for(let i=0;i<DOTS;i++){
+    const d = document.createElement('div');
+    d.className='trail-dot';
+    d.style.opacity = String(0.08 + (i/DOTS)*0.12);
+    trailWrap.appendChild(d);
+    trailDots.push(d);
+  }
+  let mouseX = innerWidth/2, mouseY = innerHeight/2;
+  addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; cursor.style.opacity = 1; });
+
+  // animate positions
+  const pos = Array(DOTS).fill().map(()=>({x:mouseX,y:mouseY}));
+  function loop(){
+    // cursor
+    cursor.style.transform = `translate(${mouseX}px, ${mouseY}px)`;
+    // trail smoothing
+    pos[0].x += (mouseX - pos[0].x) * 0.24;
+    pos[0].y += (mouseY - pos[0].y) * 0.24;
+
+    for(let i=1;i<DOTS;i++){
+      pos[i].x += (pos[i-1].x - pos[i].x) * (0.18 - i*0.007);
+      pos[i].y += (pos[i-1].y - pos[i].y) * (0.18 - i*0.007);
+    }
+    for(let i=0;i<DOTS;i++){
+      const s = 1 - i*(0.04);
+      trailDots[i].style.width = (14*s)+'px';
+      trailDots[i].style.height = (14*s)+'px';
+      trailDots[i].style.left = pos[i].x + 'px';
+      trailDots[i].style.top = pos[i].y + 'px';
+      trailDots[i].style.transform = `translate(-50%,-50%) scale(${0.95 + i*0.004})`;
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+
+  // make cursor bigger when hovering interactive elements
+  const interactive = document.querySelectorAll('.interactive, a, button');
+  function setHoverSize(e){
+    cursor.style.width = '44px'; cursor.style.height = '44px';
+  }
+  function resetSize(e){
+    cursor.style.width = '24px'; cursor.style.height = '24px';
+  }
+  interactive.forEach(n=>{
+    n.addEventListener('mouseenter', setHoverSize);
+    n.addEventListener('mouseleave', resetSize);
+  });
+
+})();
+
+/* =========== Card Tilt (pointer-based 3D) ========== */
+(function(){
+  const cards = document.querySelectorAll('.card.interactive');
+  cards.forEach(card=>{
+    const rectize = ()=>card.getBoundingClientRect();
+    let rect = rectize();
+    addEventListener('resize', ()=>rect = rectize());
+    card.addEventListener('pointermove', e=>{
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const cx = rect.width/2, cy = rect.height/2;
+      const dx = (x - cx)/(rect.width/2);
+      const dy = (y - cy)/(rect.height/2);
+      const tiltX = dy * 8; // rotateX
+      const tiltY = dx * -10; // rotateY
+      const scale = 1.02;
+      card.style.transform = `perspective(900px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale(${scale})`;
+      card.style.boxShadow = `${-tiltY*2}px ${tiltX*4}px 40px rgba(2,6,23,0.6)`;
+    });
+    card.addEventListener('pointerleave', e=>{
+      card.style.transform = '';
+      card.style.boxShadow = '';
+    });
+    // keyboard focus effect
+    card.addEventListener('focus', () => { card.style.transform='translateY(-6px)'; });
+    card.addEventListener('blur', () => { card.style.transform=''; });
+  });
+})();
+
+/* =========== Scroll reveal simple observer ========== */
+(function(){
+  const observer = new IntersectionObserver((entries)=>{
+    for(const e of entries){
+      if(e.isIntersecting){ e.target.classList.add('show'); observer.unobserve(e.target); }
+    }
+  }, { root:null, threshold:0.12 });
+
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+  document.querySelectorAll('.work-item').forEach(el => observer.observe(el));
+})();
+
+/* =========== Accessibility small improvements ========== */
+/* If user prefers reduced motion, reduce/stop heavy animations */
+(function(){
+  const preferReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function apply(){
+    if(preferReduced.matches){
+      // Pause CSS animations
+      document.documentElement.style.setProperty('animation', 'none');
+      // Remove canvas to reduce CPU
+      const c = document.getElementById('particles'); if(c) c.remove();
+      const trail = document.getElementById('trail'); if(trail) trail.remove();
+      const cursor = document.getElementById('cursor'); if(cursor) cursor.remove();
+    }
+  }
+  preferReduced.addListener(apply);
+  apply();
+})();
+</script>
+</body>
+</html>
